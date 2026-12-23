@@ -1,115 +1,89 @@
-// The story on the home page: one shift, followed through one night. The scroll position decides everything (the time
-// on the clock, the sky, where each piece is), so scrolling back runs it backwards. Nothing moves by itself except the
-// board coming in once when the page opens.
+// The story on the home page: one night at a hospital that is a nurse short. The scroll position decides everything
+// (the time on the clock, the sky, where everyone is), so scrolling back runs it backwards.
 (() => {
   const story = document.querySelector('.story');
   const svg = document.querySelector('.scene');
   if (!story || !svg) return;
   document.documentElement.classList.add('js');
 
+  const { iso, pts, el, group, box, onFloor, move, person, path, TALL, TEAM, W } = Art;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const steps = [...story.querySelectorAll('.step')];
-  const LENGTHS = [0.9, 0.9, 1.15, 1, 1.9, 0.9, 1.25, 1.1, 0.9]; // how much scrolling each step takes, in screens
+  const LENGTHS = [0.9, 1.1, 1.2, 0.95, 1.9, 0.9, 1.25, 1.1, 0.9]; // how much scrolling each step takes, in screens
   const TOTAL = LENGTHS.reduce((a, b) => a + b, 0);
   story.style.setProperty('--screens', TOTAL + 1);
 
-  // ---- drawing: a flat plan seen from a corner --------------------------------------------------------------------
-  const U = 64;
-  const C = Math.cos(Math.PI / 6);
-  const iso = (x, y, z = 0) => [(x - y) * C * U, (x + y) * 0.5 * U - z * U];
-  const pts = (...p) => p.map((q) => iso(...q).map((n) => n.toFixed(1)).join(',')).join(' ');
-  const el = (name, attrs = {}, parent) => {
-    const n = document.createElementNS('http://www.w3.org/2000/svg', name);
-    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
-    parent?.append(n);
-    return n;
-  };
-  const box = (parent, x, y, z, w, d, h, cls = '') => {
-    const g = el('g', { class: `box ${cls}` }, parent);
-    el('polygon', { class: 'left', points: pts([x, y + d, z + h], [x + w, y + d, z + h], [x + w, y + d, z], [x, y + d, z]) }, g);
-    el('polygon', { class: 'right', points: pts([x + w, y, z + h], [x + w, y + d, z + h], [x + w, y + d, z], [x + w, y, z]) }, g);
-    el('polygon', { class: 'top', points: pts([x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]) }, g);
+  // ---- the hospital ----------------------------------------------------------------------------------------------------
+  const root = group(svg);
+  Art.ground(root);
+  const inside = group(root);
+  Art.ward(inside);
+  const place1 = (parent, look, x, y) => {
+    const g = group(parent);
+    person(g, look);
+    move(g, x, y, 0, TALL);
     return g;
   };
-  /** A group whose own drawing lies flat on the board at (x, y, z); inside it, one unit is one cell. */
-  const flat = (parent, x, y, z, cls = '') => {
-    const [a, b] = iso(x, y, z);
-    return el('g', { class: cls, transform: `matrix(${C * U} ${0.5 * U} ${-C * U} ${0.5 * U} ${a} ${b})` }, parent);
-  };
-  const letter = (parent, t, z) => {
-    const f = flat(parent, 0.5, 0.5, z, 'letter');
-    const n = el('text', { 'text-anchor': 'middle', y: 0.155 }, f);
-    n.textContent = t;
-  };
-  const person = (parent, z) => {
-    const f = flat(parent, 0, 0, z, 'person');
-    el('circle', { cx: 0.5, cy: 0.34, r: 0.14 }, f);
-    el('path', { d: 'M.25 .8C.25 .62 .35 .55 .5 .55S.75 .62 .75 .8Z' }, f);
-  };
-  const move = (n, x, y, z) => {
-    const [a, b] = iso(x, y, z);
-    n.setAttribute('transform', `translate(${a.toFixed(1)} ${b.toFixed(1)})`);
-  };
+  place1(inside, { skin: '#d79a6c', hair: '#2a1d1a', style: 'bun', top: '#4c9f95', legs: '#1f3b45', arms: 'clip', badge: false }, 1.25, 4.15);
 
-  // ---- the board: five people, seven days -----------------------------------------------------------------------------
-  const ROTA = ['EE.NN..', '.LLE.EE', 'NN..LL.', 'E.EENL.', '.NNN.EL'];
-  const GAP = { x: 4, y: 3 };
-  const H = 0.22;
-  const root = el('g', {}, svg);
-  box(root, -0.35, -0.35, -0.3, 7.7, 5.7, 0.3, 'slab');
-  const grid = el('g', { class: 'grid' }, root);
-  for (let x = 0; x <= 7; x++) el('polyline', { points: pts([x, 0, 0], [x, 5, 0]) }, grid);
-  for (let y = 0; y <= 5; y++) el('polyline', { points: pts([0, y, 0], [7, y, 0]) }, grid);
-  const hole = el('polygon', { class: 'hole', points: pts([4.08, 3.08], [4.92, 3.08], [4.92, 3.92], [4.08, 3.92]) }, root);
+  // the nurse this ward is missing
+  const NEED = { x: 3.4, y: 3.05 };
+  const need = group(inside, 'need');
+  const spot = onFloor(need, NEED.x, NEED.y, 0);
+  el('circle', { r: 0.5, class: 'pulse-ring' }, spot);
+  el('circle', { r: 0.42, class: 'ring' }, spot);
+  const ghost = group(need, 'ghost');
+  move(ghost, NEED.x, NEED.y, 0, TALL);
+  el('path', { d: 'M-27 0C-28-30-28-60-26-98-32-94-41-96-40-104-39-126-37-160-34-168-30-178-20-180-10-184V-190C-26-204-22-232 0-232 22-232 26-204 10-190V-184C20-180 30-178 34-168 37-160 39-126 40-104 41-96 32-94 26-98 28-60 28-30 27 0H5L0-72-5 0Z' }, ghost);
 
-  const tiles = [];
-  let gapSlot;
-  const cells = ROTA.flatMap((row, y) => [...row].map((t, x) => ({ t, x, y }))).sort((a, b) => a.x + a.y - (b.x + b.y));
-  for (const { t, x, y } of cells) {
-    if (x === GAP.x && y === GAP.y) {
-      gapSlot = el('g', {}, root); // drawn here, so the tiles in front of the gap stay in front of what goes into it
-      continue;
-    }
-    if (t === '.') continue;
-    const g = el('g', { class: `tile ${t === 'N' ? 'is-night' : ''}` }, root);
-    box(g, 0.06, 0.06, 0, 0.88, 0.88, H);
-    letter(g, t, H);
-    move(g, x, y, 0);
-    tiles.push({ g, x, y });
-  }
+  place1(inside, { skin: '#8a5534', hair: '#1d1413', style: 'short', top: '#2f4f97', badge: false }, 6.35, 3.95);
+  Art.desk(inside);
+  Art.plant(inside, 0.3, 5.3);
+  Art.plant(inside, 7.45, 0.3 + 5.1, 0.9);
 
-  // the light that reads the list
-  const scan = el('g', { class: 'scan' }, root);
-  el('polygon', { points: pts([0, -0.35, 0], [0, 5.35, 0], [0, 5.35, 1.15], [0, -0.35, 1.15]) }, scan);
+  // the light that passes over the ward when Domin8r looks
+  const scan = group(root, 'scan');
+  el('polygon', { points: pts([0, 0, 0], [0, 6, 0], [0, 6, 1.5], [0, 0, 1.5]) }, scan);
 
-  const lines = el('g', { class: 'lines' }, root);
-  const front = el('g', {}, root);
+  const lines = group(root, 'lines');
+  const shell = group(root);
+  Art.shell(shell);
+  const upper = group(root);
+  Art.upper(upper);
 
-  const seat = el('g', {}, gapSlot);
-  const slip = el('g', { class: 'slip' }, gapSlot);
-  box(slip, 0.06, 0.06, 0, 0.88, 0.88, H);
-  letter(slip, 'N', H);
+  // outside: the ambulance, two people coming off their shift, trees
+  const street = group(root);
+  const van = group(street);
+  Art.ambulance(van);
+  const passers = group(street);
+  place1(passers, { ...TEAM[3], arms: 'wave' }, 1.1, 7.35);
+  place1(passers, { ...TEAM[1], arms: 'phone' }, 2.15, 7.55);
+  Art.tree(street, W + 0.65, 1.2, 1.05);
+  Art.tree(street, W + 0.6, 5.1, 0.85);
+  Art.tree(street, -0.45, 7.9, 0.95);
 
   // six nurses; the third is the one who fits
+  const front = group(root);
   const FITS = 2;
-  const ROW_Y = 6.55;
-  const nurseX = (i) => 0.1 + i * 1.17;
-  const nurses = Array.from({ length: 6 }, (_, i) => {
-    const g = el('g', { class: `nurse ${i === FITS ? 'fits' : ''}` }, front);
-    box(g, 0.06, 0.06, 0, 0.88, 0.88, H);
-    person(g, H);
+  const ROW_Y = 7.45;
+  const nurseX = (i) => 0.35 + i * 1.32;
+  const glow = onFloor(front, 0, 0, 0, 'glow');
+  el('circle', { r: 0.46 }, glow);
+  const nurses = TEAM.map((look) => {
+    const g = group(front, 'nurse');
+    person(g, look);
     return g;
   });
 
   // who is told
   const TOLD = [
-    { x: 0.7, draw: (g) => (box(g, -0.3, 0, 0, 0.72, 1.25, 0.1), el('path', { d: 'M-.2 .14H.32V1.02H-.2zM.0 1.13H.12' }, flat(g, 0, 0, 0.1, 'ink'))) },
-    { x: 2.9, draw: (g) => (box(g, -0.6, 0.1, 0, 1.25, 0.9, 0.1), el('path', { d: 'M-.6 .1L.02 .62 .65 .1' }, flat(g, 0, 0, 0.1, 'ink'))) },
-    { x: 5.2, draw: (g) => (box(g, -0.55, 0.1, 0, 1.2, 0.9, 0.1), el('path', { d: 'M-.32 .38H.42M-.32 .56H.42M-.32 .74H.1' }, flat(g, 0, 0, 0.1, 'ink'))) },
+    { x: 0.9, draw: (g) => (box(g, -0.36, 0, 0, 0.8, 1.35, 0.1, '#ffffff'), el('path', { d: 'M-.26 .14H.34V1.1H-.26zM-.02 1.23H.1' }, onFloor(g, 0, 0, 0.1, 'ink'))) },
+    { x: 3.4, draw: (g) => (box(g, -0.65, 0.1, 0, 1.35, 1, 0.1, '#ffffff'), el('path', { d: 'M-.65 .1L.02 .68 .7 .1' }, onFloor(g, 0, 0, 0.1, 'ink'))) },
+    { x: 5.9, draw: (g) => (box(g, -0.6, 0.1, 0, 1.3, 1, 0.1, '#ffffff'), el('path', { d: 'M-.35 .4H.45M-.35 .6H.45M-.35 .8H.12' }, onFloor(g, 0, 0, 0.1, 'ink'))) },
   ];
   const told = TOLD.map(({ x, draw }) => {
-    const line = el('polyline', { pathLength: 1, points: pts([4.5, 4, H], [4.5, 5.75, 0], [x, 5.75, 0], [x, ROW_Y + 0.05, 0]) }, lines);
-    const g = el('g', { class: 'told' }, front);
+    const line = el('polyline', { pathLength: 1, points: pts([NEED.x, NEED.y + 0.45, 0], [NEED.x, 6.7, 0], [x, 6.7, 0], [x, 7.15, 0]) }, lines);
+    const g = group(front, 'told');
     draw(g);
     return { g, line, x };
   });
@@ -126,15 +100,15 @@
   // minutes since midnight of the evening it starts (26 h 14 = 02:14)
   const START = 17 * 60 + 45;
   const END = 32 * 60;
-  const minutesAt = (p) => keys(p, [[0.3, START], [1, 1080], [1.72, 1080], [2.2, 1574], [6.3, 1574], [6.6, 1575], [7.8, 1575], [8.3, END]]);
+  const minutesAt = (p) => keys(p, [[0.3, START], [1, 1080], [1.22, 1095], [1.5, 1330], [1.86, 1380], [2.2, 1574], [6.3, 1574], [6.6, 1575], [7.8, 1575], [8.3, END]]);
 
   const SKY = [
-    [1080, [233, 238, 247]],
-    [1200, [139, 138, 189]],
-    [1320, [11, 17, 32]],
-    [1740, [11, 17, 32]],
-    [1830, [226, 172, 148]],
-    [1900, [233, 238, 247]],
+    [1080, [228, 238, 248]],
+    [1190, [150, 146, 196]],
+    [1310, [13, 20, 38]],
+    [1740, [13, 20, 38]],
+    [1830, [246, 200, 172]],
+    [1900, [228, 238, 248]],
   ];
   const skyAt = (m) => [0, 1, 2].map((c) => Math.round(keys(m, SKY.map(([t, rgb]) => [t, rgb[c]]))));
 
@@ -143,7 +117,7 @@
   const day = story.querySelector('.clock span');
   const marker = story.querySelector('.night-line i');
   const tag = story.querySelector('.tag');
-  const REASONS = { 0: 'Wrong band', 1: 'Under 11 hours’ rest', 3: 'Already booked that night', 4: 'Not available', 5: 'Doesn’t work at this hospital' };
+  const REASONS = { 0: 'A different specialty', 1: 'Needs to rest after a late', 3: 'Already working that night', 4: 'Asked for the night off', 5: 'Doesn’t work at this hospital' };
   const DROPS = [0, 1, 3, 4, 5].map((i, n) => ({ i, at: 4.3 + n * 0.115 }));
 
   /** Where in the story the page is: 2.5 = half way through the third step. */
@@ -169,87 +143,91 @@
       steps.forEach((s, i) => s.classList.toggle('on', i === copy));
       shown = copy;
     }
-    if (still.matches) p = step + 0.92; // no movement: each step shows how it ends
+    if (still.matches) p = step + (step === 1 ? 0.8 : 0.92); // no movement: each step shows how it ends
 
     const m = minutesAt(p);
     const hm = Math.floor(m) % 1440;
     clock.textContent = `${String(Math.floor(hm / 60)).padStart(2, '0')}:${String(hm % 60).padStart(2, '0')}`;
     day.textContent = m >= 1440 ? 'Wednesday' : 'Tuesday';
     marker.style.transform = `translateX(${(clamp((m - START) / (END - START)) * 100).toFixed(2)}%)`;
-    const sky = skyAt(m);
-    stage.style.backgroundColor = `rgb(${sky})`;
-    document.body.classList.toggle('night', m > 1215 && m < 1845 && story.getBoundingClientRect().bottom > 60);
+    stage.style.setProperty('--sky', `rgb(${skyAt(m)})`);
+    document.body.classList.toggle('night', m > 1205 && m < 1815 && story.getBoundingClientRect().bottom > 60);
 
-    // the board comes in once
-    for (const { g, x, y } of tiles) {
-      const e = entered >= 1 ? 1 : along(entered, (x + y) * 0.05, (x + y) * 0.05 + 0.45);
-      move(g, x, y, (1 - e) * 1.1);
-      g.style.opacity = e;
-    }
+    // from the street into the ward: the camera comes closer, the floors above lift away, the front walls fade
+    const open = along(p, 1.9, 2.32);
+    const s = 0.8 + open * 0.17;
+    const rise = (1 - ease(entered)) * 46;
+    root.setAttribute('transform', `translate(4 ${(182 + rise).toFixed(1)}) scale(${s.toFixed(4)}) translate(0 ${(-88 - open * 130).toFixed(1)})`);
+    root.style.opacity = ease(entered);
+    const lift = along(p, 1.88, 2.22);
+    move(upper, 0, 0, lift * 3.2);
+    upper.style.opacity = 1 - along(p, 1.98, 2.2);
+    upper.style.display = lift >= 1 ? 'none' : '';
+    const front1 = along(p, 2, 2.24);
+    shell.style.opacity = 1 - front1;
+    shell.style.display = front1 >= 1 ? 'none' : '';
+    const drive = clamp((p - 1.3) / 0.62) ** 2;
+    move(van, 4.75 + drive * 5.5, 7.15, 0);
+    van.style.opacity = 1 - along(p, 1.66, 1.9);
+    passers.style.opacity = 1 - along(p, 1.3, 1.6);
 
-    // the shift: released, waiting, filled
-    const open = along(p, 2.3, 2.4);
-    const land = along(p, 6.42, 6.68);
-    const up = along(p, 2.38, 2.75);
-    const slipZ = up * 1.75 * (1 - land) + land * H * 0.99;
-    const e = entered >= 1 ? 1 : along(entered, 0.35, 0.8);
-    move(slip, GAP.x, GAP.y, slipZ + (1 - e) * 1.1);
-    slip.style.opacity = e;
-    slip.classList.toggle('open', open > 0.5 && land < 0.9);
-    slip.classList.toggle('filled', land >= 0.9);
-    hole.style.opacity = open * (1 - land);
+    // the empty place on the ward
+    const here = along(p, 2.2, 2.42);
+    const arrived = p >= 6.44;
+    need.style.opacity = here * (1 - along(p, 6.3, 6.44));
+    need.classList.toggle('open', here > 0.5 && !arrived);
 
-    // read from left to right
-    const read = clamp((p - 3.16) / 0.6);
-    move(scan, -0.35 + read * 7.7, 0, 0);
+    // Domin8r looks
+    const read = clamp((p - 3.14) / 0.62);
+    move(scan, read * 8, 0, 0);
     scan.style.opacity = Math.min(1, Math.sin(read * Math.PI) * 3);
 
-    // checked one by one
+    // each nurse considered; those who shouldn't go step back
     let label = null;
     nurses.forEach((g, i) => {
       const inn = along(p, 3.86 + i * 0.03, 4.08 + i * 0.03);
       if (i === FITS) return;
       const at = DROPS.find((d) => d.i === i).at;
-      const gone = along(p, at + 0.03, at + 0.13);
-      move(g, nurseX(i), ROW_Y, (inn - 1) * 0.9 - gone * 1.6);
+      const gone = along(p, at + 0.04, at + 0.14);
+      move(g, nurseX(i), ROW_Y + (1 - inn) * 0.7 + gone * 0.9, 0, TALL);
       g.style.opacity = inn * (1 - gone);
-      g.classList.toggle('out', p > at);
-      if (p > at && p < at + 0.115) label = { text: REASONS[i], at: [nurseX(i) + 0.5, ROW_Y + 0.5, 0.5], kind: 'no' };
+      if (p > at && p < at + 0.115) label = { text: REASONS[i], at: [nurseX(i), ROW_Y, 2.05], kind: 'no' };
     });
 
-    // the one who fits
+    // the one who fits walks in
     const inn = along(p, 3.92, 4.14);
-    const rise = along(p, 5.06, 5.3);
-    const go = along(p, 6.04, 6.38);
-    const chosen = nurses[FITS];
-    const seated = p >= 6.38;
-    if ((chosen.parentNode === seat) !== seated) (seated ? seat : front).append(chosen);
-    const cz = (inn - 1) * 0.9 + rise * 0.9 + go * (1.75 - H - 0.9) + Math.sin(go * Math.PI) * 0.7;
-    move(chosen, nurseX(FITS) + (GAP.x - nurseX(FITS)) * go, ROW_Y + (GAP.y - ROW_Y) * go, cz * (1 - land));
-    chosen.style.opacity = inn;
-    chosen.classList.toggle('picked', p >= 5.02);
+    const picked = along(p, 5.04, 5.2);
+    const go = along(p, 6.02, 6.46);
+    const x = nurseX(FITS) + (NEED.x - nurseX(FITS)) * go;
+    const y = ROW_Y + (1 - inn) * 0.7 + (NEED.y - ROW_Y) * go;
+    const stepUp = go > 0 && go < 1 ? Math.abs(Math.sin(go * Math.PI * 5)) * 0.05 : 0;
+    move(nurses[FITS], x, y, stepUp, TALL * (1 + picked * 0.07));
+    nurses[FITS].style.opacity = inn;
+    const [gx, gy] = iso(x, y, 0);
+    glow.setAttribute('transform', glow.getAttribute('transform').replace(/ [-\d.]+ [-\d.]+\)$/, ` ${gx.toFixed(1)} ${gy.toFixed(1)})`));
+    glow.style.opacity = picked;
 
     // told
-    told.forEach(({ g, line, x }, i) => {
+    told.forEach(({ g, line, x: tx }, i) => {
       const d = along(p, 7.12 + i * 0.12, 7.36 + i * 0.12);
-      const here = along(p, 7.28 + i * 0.12, 7.5 + i * 0.12);
+      const up = along(p, 7.28 + i * 0.12, 7.5 + i * 0.12);
       line.style.strokeDashoffset = 1 - d;
       line.style.opacity = d > 0 ? 1 : 0;
-      move(g, x, ROW_Y, (here - 1) * 0.7);
-      g.style.opacity = here;
+      move(g, tx, 7.1, (up - 1) * 0.7);
+      g.style.opacity = up;
     });
 
-    if (p > 2.6 && p < 3.9) label = { text: '19:30 – 07:30 · Band 5 · Mental health', at: [4.5, 3.5, slipZ + 0.75], kind: 'open' };
-    if (p > 5.25 && p < 6) label = { text: 'Fits', at: [nurseX(FITS) + 0.5, ROW_Y + 0.5, 1.75], kind: 'yes' };
-    if (p > 6.7 && p < 7) label = { text: 'Booked', at: [4.5, 3.5, 1.05], kind: 'yes' };
+    if (p > 2.5 && p < 3.9) label = { text: 'Nurse needed tonight', at: [NEED.x, NEED.y, 2.05], kind: 'open' };
+    if (p > 5.16 && p < 6) label = { text: 'The right nurse', at: [nurseX(FITS), ROW_Y, 2.1], kind: 'yes' };
+    if (p > 6.52 && p < 7.02) label = { text: 'Booked', at: [NEED.x, NEED.y, 2.1], kind: 'yes' };
     if (label) {
       const [a, b] = iso(...label.at);
-      const q = new DOMPoint(a, b).matrixTransform(svg.getScreenCTM());
-      const s = stage.getBoundingClientRect();
+      const q = new DOMPoint(a, b).matrixTransform(root.getScreenCTM());
+      const r = stage.getBoundingClientRect();
       if (tag.textContent !== label.text) tag.textContent = label.text;
       tag.className = `tag on ${label.kind}`;
       const half = tag.offsetWidth / 2 + 12;
-      tag.style.transform = `translate(${clamp(q.x - s.left, half, s.width - half).toFixed(1)}px, ${(q.y - s.top).toFixed(1)}px) translate(-50%, -100%)`;
+      tag.style.transform = `translate(${clamp(q.x - r.left, half, r.width - half).toFixed(1)}px, ${(q.y - r.top).toFixed(1)}px) translate(-50%, -100%)`;
     } else tag.classList.remove('on');
   }
 
@@ -275,7 +253,7 @@
   if (!still.matches && scrollY < innerHeight) {
     const from = performance.now();
     const tick = (now) => {
-      entered = clamp((now - from) / 1300);
+      entered = clamp((now - from) / 900);
       put(place());
       if (entered < 1) requestAnimationFrame(tick);
     };
@@ -284,7 +262,99 @@
   put(place());
 })();
 
-// "You decide how far it goes": the same shift under each setting
+// The pictures further down the page: <div data-art="…">
+(() => {
+  const { el, group, person, rect, path, move, TEAM } = Art;
+  const make = (viewBox) => el('svg', { viewBox, 'aria-hidden': 'true', focusable: 'false', class: 'art' });
+  const stand = (svg, look, x, y, s) => {
+    const g = el('g', { transform: `translate(${x} ${y}) scale(${s})` }, svg);
+    return person(g, look);
+  };
+  const chip = (svg, x, y, w, text, tick = true) => {
+    const g = el('g', { transform: `translate(${x} ${y})`, class: 'chip' }, svg);
+    rect(g, 0, 0, w, 50, '#ffffff', 12);
+    if (tick) {
+      el('circle', { cx: 27, cy: 25, r: 12.5, style: 'fill:#5b5fe0;stroke:none' }, g);
+      el('path', { d: 'M21.500 25.500l4 4 7.500-8.500', class: 'tick' }, g);
+    }
+    el('text', { x: tick ? 49 : w / 2, y: 32, ...(tick ? {} : { 'text-anchor': 'middle' }) }, g).textContent = text;
+    return g;
+  };
+  const hospital = (svg, { van = true } = {}) => {
+    const g = group(svg);
+    Art.ground(g);
+    Art.shell(g);
+    Art.upper(g);
+    if (van) move(Art.ambulance(g), 4.75, 7.15, 0);
+    Art.tree(g, 8.65, 1.2, 1.05);
+    Art.tree(g, 8.6, 5.1, 0.85);
+    Art.tree(g, -0.45, 7.9, 0.95);
+    return g;
+  };
+  const DRAW = {
+    night() {
+      const svg = make('-600 -560 1190 1170');
+      const sky = group(svg, 'stars');
+      for (const [x, y, r] of [[-520, -430, 3], [-390, -300, 2], [-470, -140, 2.5], [-250, -470, 2.5], [250, -500, 3], [540, -160, 2.5], [470, -20, 2], [-560, 40, 2], [150, -430, 2]]) el('circle', { cx: x, cy: y, r }, sky);
+      path(svg, 'M395-486a72 72 0 1 0 62 104 58 58 0 0 1-62-104Z', '#ffe2a6', { class: 'moon' });
+      hospital(svg);
+      return svg;
+    },
+    match() {
+      const svg = make('0 0 560 484');
+      stand(svg, { ...TEAM[2], arms: 'clip' }, 160, 462, 1.72);
+      ['Right skills', 'Right band', 'Well rested', 'Free that night', 'Knows the hospital'].forEach((t, i) => chip(svg, 292, 58 + i * 74, 244, t));
+      return svg;
+    },
+    desk() {
+      const svg = make('0 0 560 470');
+      // the window and the morning
+      rect(svg, 46, 44, 214, 196, '#bfe0f4', 10);
+      el('circle', { cx: 198, cy: 104, r: 25, style: 'fill:#ffd27a;stroke:none' }, svg);
+      path(svg, 'M46 196q50-42 104-14t110-16V230q0 10-10 10H56q-10 0-10-10Z', '#8fc9a8');
+      rect(svg, 46, 44, 214, 196, 'none', 10);
+      el('path', { d: 'M153 44V240', class: 'frame' }, svg);
+      // the rota on the wall: every day filled
+      rect(svg, 404, 56, 120, 132, '#ffffff', 8);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) rect(svg, 416 + c * 25, 70 + r * 28, 20, 20, ['#8b8ffb', '#9ed3c8', '#ffd27a', '#8b8ffb', '#9ed3c8'][(r * 3 + c * 2) % 5], 4);
+      stand(svg, { skin: '#c98a5e', hair: '#3a231c', style: 'bob', top: '#f2a07b', trim: '#c96f4b', seated: true, arms: 'none' }, 318, 516, 1.55);
+      // the desk
+      rect(svg, 20, 372, 520, 26, '#d9b48c', 6);
+      rect(svg, 46, 398, 468, 72, '#c49a70', 0);
+      // laptop, mug, plant
+      path(svg, 'M236 372l13-88q1-7 8-7h122q7 0 8 7l13 88Z', '#24324d');
+      el('circle', { cx: 318, cy: 326, r: 12, style: 'fill:#8b8ffb;stroke:none' }, svg);
+      path(svg, 'M132 330h50v30q0 12-12 12h-26q-12 0-12-12Z', '#ffffff');
+      el('path', { d: 'M182 338h8q10 0 10 9t-10 9h-8', class: 'frame' }, svg);
+      el('path', { d: 'M148 318q-7-9 0-18t0-18M166 318q-7-9 0-18t0-18', class: 'steam' }, svg);
+      path(svg, 'M446 372l-7-38h50l-7 38Z', '#d98f6a');
+      path(svg, 'M464 334c-26-6-36-30-32-52 18 8 28 24 30 40-2-28 4-50 18-64 10 20 6 46-10 64 10-18 22-26 38-28-4 22-18 38-44 40Z', '#6fb794');
+      return svg;
+    },
+    team() {
+      const svg = make('0 0 1120 470');
+      const who = [
+        [{ ...TEAM[5], arms: 'rest' }, 130, 'Earlies'],
+        [{ ...TEAM[3], arms: 'clip' }, 345, 'Lates'],
+        [{ ...TEAM[1], arms: 'phone' }, 560, 'Nights'],
+        [{ ...TEAM[0], arms: 'wave' }, 775, 'Long days'],
+        [{ ...TEAM[4], arms: 'rest' }, 990, 'Weekends'],
+      ];
+      for (const [look, x] of who) stand(svg, look, x, 398, 1.5);
+      for (const [, x, t] of who) chip(svg, x - 76, 412, 152, t, false);
+      return svg;
+    },
+    day() {
+      const svg = make('-600 -500 1190 1110');
+      hospital(svg);
+      for (const [look, x, y] of [[{ ...TEAM[2], arms: 'wave' }, 1.1, 7.35], [{ ...TEAM[5], arms: 'rest' }, 2.2, 7.6]]) move(person(group(svg), look), x, y, 0, Art.TALL);
+      return svg;
+    },
+  };
+  for (const box of document.querySelectorAll('[data-art]')) box.append(DRAW[box.dataset.art]());
+})();
+
+// "You're always in charge": the same shift under each setting
 (() => {
   const picks = document.querySelectorAll('.modes input');
   const show = () => {
