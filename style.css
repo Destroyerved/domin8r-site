@@ -62,7 +62,9 @@ a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px
 .step h1 { font-size: clamp(2.5rem, 4.9vw, 4.7rem); line-height: 1; letter-spacing: -.042em; font-weight: 580; }
 .step p { margin-top: 1.15em; max-width: 31em; font-size: clamp(1.08rem, 1.35vw, 1.3rem); line-height: 1.5; }
 .step .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 1.7em; font-size: 1.05rem; }
-.step .hint { opacity: .8; }
+.step h2 b { display: block; width: 1.75em; height: 1.75em; margin-bottom: .6em; border-radius: 50%; background: var(--lamp); color: #14203a; font-size: .5em; line-height: 1.75; font-weight: 650; letter-spacing: 0; text-align: center; }
+#how { position: absolute; top: 0; }
+.js #how { top: 145vh; top: 145svh; scroll-margin-top: 0; }
 .button { display: inline-block; padding: 15px 24px; border-radius: 10px; background: var(--indigo); color: #fff; font-weight: 600; font-size: 1.08rem; text-decoration: none; transition: background .15s; }
 .button:hover { background: #3a36ad; }
 
@@ -139,6 +141,7 @@ html:not(.js) :is(.scene, .tag, .clock) { display: none; }
 .lead p { margin-top: 1.1rem; font-size: clamp(1.1rem, 1.5vw, 1.3rem); color: var(--soft); max-width: 36em; }
 
 .promise { background: var(--paper); padding: clamp(84px, 14vh, 170px) var(--gutter); }
+.promise h2 { font-size: 1.15rem; font-weight: 600; letter-spacing: 0; color: var(--indigo); margin-bottom: 14px; }
 .promise p { max-width: 21em; font-size: clamp(1.7rem, 3.5vw, 3rem); line-height: 1.22; letter-spacing: -.022em; font-weight: 480; }
 
 .benefits { display: grid; gap: clamp(20px, 2.4vw, 36px); padding: 0 var(--gutter); }
@@ -238,7 +241,6 @@ footer :focus-visible { outline-color: var(--lamp); }
   .step h2 { font-size: clamp(1.8rem, 7.6vw, 2.6rem); }
   .step h1 { font-size: clamp(2.35rem, 10.4vw, 3.6rem); }
   .step p { margin-top: .75em; font-size: 1.06rem; line-height: 1.45; }
-  .step .hint { display: none; }
   .step .actions { margin-top: 1.2em; }
   .scene { right: auto; left: 50%; top: calc(66px + 22svh); width: min(103vw, 58svh); transform: translate(-50%, -50%); }
   .tag { font-size: .92rem; padding: 5px 10px; }
@@ -266,7 +268,8 @@ footer :focus-visible { outline-color: var(--lamp); }
 @media (max-height: 560px) and (min-width: 600px) {
   .js .step, .js .hero { top: 46%; right: auto; width: 44vw; }
   .js .step.on { transform: translateY(-50%); }
-  .step .hint, .tag.no { display: none; }
+  .tag.no { display: none; }
+  .step h2 b { font-size: .85em; margin-bottom: .4em; }
   .step h1, .step h2 { font-size: 1.75rem; }
   .step p { font-size: 1rem; margin-top: .6em; }
   .scene { left: auto; right: 0; top: 51%; width: min(46vw, 96svh); transform: translateY(-50%); }

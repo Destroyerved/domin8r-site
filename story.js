@@ -117,7 +117,7 @@
   const day = story.querySelector('.clock span');
   const marker = story.querySelector('.night-line i');
   const tag = story.querySelector('.tag');
-  const REASONS = { 0: 'A different specialty', 1: 'Needs to rest after a late', 3: 'Already working that night', 4: 'Asked for the night off', 5: 'Doesn’t work at this hospital' };
+  const REASONS = { 0: 'Different skills', 1: 'Not enough rest', 3: 'Already booked', 4: 'Not available', 5: 'Can’t work at this hospital' };
   const DROPS = [0, 1, 3, 4, 5].map((i, n) => ({ i, at: 4.3 + n * 0.115 }));
 
   /** Where in the story the page is: 2.5 = half way through the third step. */
@@ -217,8 +217,8 @@
       g.style.opacity = up;
     });
 
-    if (p > 2.5 && p < 3.9) label = { text: 'Nurse needed tonight', at: [NEED.x, NEED.y, 2.05], kind: 'open' };
-    if (p > 5.16 && p < 6) label = { text: 'The right nurse', at: [nurseX(FITS), ROW_Y, 2.1], kind: 'yes' };
+    if (p > 2.5 && p < 3.9) label = { text: '1 nurse needed', at: [NEED.x, NEED.y, 2.05], kind: 'open' };
+    if (p > 5.16 && p < 6) label = { text: 'This nurse fits', at: [nurseX(FITS), ROW_Y, 2.1], kind: 'yes' };
     if (p > 6.52 && p < 7.02) label = { text: 'Booked', at: [NEED.x, NEED.y, 2.1], kind: 'yes' };
     if (label) {
       const [a, b] = iso(...label.at);
@@ -303,7 +303,7 @@
     match() {
       const svg = make('0 0 560 484');
       stand(svg, { ...TEAM[2], arms: 'clip' }, 160, 462, 1.72);
-      ['Right skills', 'Right band', 'Well rested', 'Free that night', 'Knows the hospital'].forEach((t, i) => chip(svg, 292, 58 + i * 74, 244, t));
+      ['Right skills', 'Right band', 'Enough rest', 'Available', 'No other booking'].forEach((t, i) => chip(svg, 292, 58 + i * 74, 244, t));
       return svg;
     },
     desk() {
