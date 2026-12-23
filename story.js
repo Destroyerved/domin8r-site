@@ -1,92 +1,137 @@
 // The story on the home page: one night at a hospital that is a nurse short. The scroll position decides everything
 // (the time on the clock, the sky, where everyone is), so scrolling back runs it backwards.
+//
+// To keep it smooth, nothing is redrawn while it moves. Each part that moves or fades is a picture of its own (a layer),
+// and a frame only changes transforms and opacities, which the graphics card does by itself. Night is a second drawing
+// that fades in over the first. The scene glides to the scroll position instead of jumping with every click of the wheel.
 (() => {
   const story = document.querySelector('.story');
-  const svg = document.querySelector('.scene');
-  if (!story || !svg) return;
+  const scene = document.querySelector('.scene');
+  if (!story || !scene) return;
   document.documentElement.classList.add('js');
 
-  const { iso, pts, el, group, box, onFloor, move, person, path, TALL, TEAM, W } = Art;
+  const { iso, pts, el, group, box, onFloor, move, person, TALL, TEAM, W } = Art;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const steps = [...story.querySelectorAll('.step')];
   const LENGTHS = [0.9, 1.1, 1.2, 0.95, 1.9, 0.9, 1.25, 1.1, 0.9]; // how much scrolling each step takes, in screens
   const TOTAL = LENGTHS.reduce((a, b) => a + b, 0);
   story.style.setProperty('--screens', TOTAL + 1);
 
-  // ---- the hospital ----------------------------------------------------------------------------------------------------
-  const root = group(svg);
-  Art.ground(root);
-  const inside = group(root);
-  Art.ward(inside);
-  const place1 = (parent, look, x, y) => {
-    const g = group(parent);
-    person(g, look);
-    move(g, x, y, 0, TALL);
-    return g;
+  // ---- layers ----------------------------------------------------------------------------------------------------------
+  // The scene is VIEW wide in drawing units. The camera starts at FAR and ends at NEAR. What is only seen from the street is
+  // drawn at the first size and everything else at the second, so both are sharp and neither is ever drawn again.
+  const VIEW = { x: -560, y: -200, w: 1130, h: 770 };
+  const FAR = 0.8;
+  const NEAR = 0.97;
+  const camera = document.createElement('div');
+  camera.className = 'camera';
+  scene.append(camera);
+  const nights = [];
+  const days = [];
+  const unsized = [];
+  const outdoors = new Set();
+  /** A picture that can move by itself. `draw(g)` draws it; `both` = it looks different at night. */
+  const layer = (draw, { both = false, street = false, cls = '' } = {}) => {
+    const node = document.createElement('div');
+    node.className = `layer ${cls}`;
+    const pictures = (both ? ['day-look', 'night-look'] : ['day-look']).map((look) => {
+      const svg = el('svg', { class: look }, node);
+      draw(group(svg));
+      return svg;
+    });
+    if (both) {
+      days.push(pictures[0]);
+      nights.push(pictures[1]);
+    }
+    camera.append(node);
+    if (street) outdoors.add(node);
+    unsized.push([node, pictures]);
+    return node;
   };
-  place1(inside, { skin: '#d79a6c', hair: '#2a1d1a', style: 'bun', top: '#4c9f95', legs: '#1f3b45', arms: 'clip', badge: false }, 1.25, 4.15);
+  const someone = (look, x = 0, y = 0) => (g) => {
+    const at = group(g);
+    person(at, look);
+    move(at, x, y, 0, TALL);
+  };
 
-  // the nurse this ward is missing
-  const NEED = { x: 3.4, y: 3.05 };
-  const need = group(inside, 'need');
-  const spot = onFloor(need, NEED.x, NEED.y, 0);
-  el('circle', { r: 0.5, class: 'pulse-ring' }, spot);
-  el('circle', { r: 0.42, class: 'ring' }, spot);
-  const ghost = group(need, 'ghost');
-  move(ghost, NEED.x, NEED.y, 0, TALL);
-  el('path', { d: 'M-27 0C-28-30-28-60-26-98-32-94-41-96-40-104-39-126-37-160-34-168-30-178-20-180-10-184V-190C-26-204-22-232 0-232 22-232 26-204 10-190V-184C20-180 30-178 34-168 37-160 39-126 40-104 41-96 32-94 26-98 28-60 28-30 27 0H5L0-72-5 0Z' }, ghost);
-
-  place1(inside, { skin: '#8a5534', hair: '#1d1413', style: 'short', top: '#2f4f97', badge: false }, 6.35, 3.95);
-  Art.desk(inside);
-  Art.plant(inside, 0.3, 5.3);
-  Art.plant(inside, 7.45, 0.3 + 5.1, 0.9);
+  // the ground, and the ward that stands on it
+  const NEED = { x: 3.4, y: 3.05 }; // where the nurse is missing
+  layer(
+    (g) => {
+      Art.ground(g);
+      Art.ward(g);
+      someone({ skin: '#d79a6c', hair: '#2a1d1a', style: 'bun', top: '#4c9f95', legs: '#1f3b45', arms: 'clip', badge: false }, 1.25, 4.15)(g);
+      someone({ skin: '#8a5534', hair: '#1d1413', style: 'short', top: '#2f4f97', badge: false }, 6.35, 3.95)(g);
+      Art.desk(g);
+      Art.plant(g, 0.3, 5.3);
+      Art.plant(g, 7.45, 0.3 + 5.1, 0.9);
+    },
+    { both: true },
+  );
+  const pulse = layer((g) => el('circle', { r: 0.5 }, onFloor(g, NEED.x, NEED.y, 0)), { cls: 'need pulse-ring' });
+  const need = layer(
+    (g) => {
+      el('circle', { r: 0.42 }, onFloor(g, NEED.x, NEED.y, 0));
+      const ghost = group(g, 'ghost');
+      move(ghost, NEED.x, NEED.y, 0, TALL);
+      el('path', { d: 'M-27 0C-28-30-28-60-26-98-32-94-41-96-40-104-39-126-37-160-34-168-30-178-20-180-10-184V-190C-26-204-22-232 0-232 22-232 26-204 10-190V-184C20-180 30-178 34-168 37-160 39-126 40-104 41-96 32-94 26-98 28-60 28-30 27 0H5L0-72-5 0Z' }, ghost);
+    },
+    { cls: 'need' },
+  );
 
   // the light that passes over the ward when Domin8r looks
-  const scan = group(root, 'scan');
-  el('polygon', { points: pts([0, 0, 0], [0, 6, 0], [0, 6, 1.5], [0, 0, 1.5]) }, scan);
+  const scan = layer((g) => el('polygon', { points: pts([0, 0, 0], [0, 6, 0], [0, 6, 1.5], [0, 0, 1.5]) }, g), { cls: 'scan' });
 
-  const lines = group(root, 'lines');
-  const shell = group(root);
-  Art.shell(shell);
-  const upper = group(root);
-  Art.upper(upper);
-
-  // outside: the ambulance, two people coming off their shift, trees
-  const street = group(root);
-  const van = group(street);
-  Art.ambulance(van);
-  const passers = group(street);
-  place1(passers, { ...TEAM[3], arms: 'wave' }, 1.1, 7.35);
-  place1(passers, { ...TEAM[1], arms: 'phone' }, 2.15, 7.55);
-  Art.tree(street, W + 0.65, 1.2, 1.05);
-  Art.tree(street, W + 0.6, 5.1, 0.85);
-  Art.tree(street, -0.45, 7.9, 0.95);
-
-  // six nurses; the third is the one who fits
-  const front = group(root);
-  const FITS = 2;
-  const ROW_Y = 7.45;
-  const nurseX = (i) => 0.35 + i * 1.32;
-  const glow = onFloor(front, 0, 0, 0, 'glow');
-  el('circle', { r: 0.46 }, glow);
-  const nurses = TEAM.map((look) => {
-    const g = group(front, 'nurse');
-    person(g, look);
-    return g;
-  });
-
-  // who is told
+  // the lines to the people who are told
   const TOLD = [
     { x: 0.9, draw: (g) => (box(g, -0.36, 0, 0, 0.8, 1.35, 0.1, '#ffffff'), el('path', { d: 'M-.26 .14H.34V1.1H-.26zM-.02 1.23H.1' }, onFloor(g, 0, 0, 0.1, 'ink'))) },
     { x: 3.4, draw: (g) => (box(g, -0.65, 0.1, 0, 1.35, 1, 0.1, '#ffffff'), el('path', { d: 'M-.65 .1L.02 .68 .7 .1' }, onFloor(g, 0, 0, 0.1, 'ink'))) },
     { x: 5.9, draw: (g) => (box(g, -0.6, 0.1, 0, 1.3, 1, 0.1, '#ffffff'), el('path', { d: 'M-.35 .4H.45M-.35 .6H.45M-.35 .8H.12' }, onFloor(g, 0, 0, 0.1, 'ink'))) },
   ];
-  const told = TOLD.map(({ x, draw }) => {
-    const line = el('polyline', { pathLength: 1, points: pts([NEED.x, NEED.y + 0.45, 0], [NEED.x, 6.7, 0], [x, 6.7, 0], [x, 7.15, 0]) }, lines);
-    const g = group(front, 'told');
-    draw(g);
-    return { g, line, x };
-  });
+  const lines = [];
+  layer(
+    (g) => {
+      for (const { x } of TOLD) lines.push(el('polyline', { pathLength: 1, points: pts([NEED.x, NEED.y + 0.45, 0], [NEED.x, 6.7, 0], [x, 6.7, 0], [x, 7.15, 0]) }, g));
+    },
+    { cls: 'lines' },
+  );
+
+  const shell = layer(Art.shell, { both: true, street: true });
+  const upper = layer(Art.upper, { both: true, street: true });
+
+  // outside: the ambulance, two people coming off their shift, trees
+  const van = layer(Art.ambulance, { both: true, street: true });
+  const passers = layer(
+    (g) => {
+      someone({ ...TEAM[3], arms: 'wave' }, 1.1, 7.35)(g);
+      someone({ ...TEAM[1], arms: 'phone' }, 2.15, 7.55)(g);
+    },
+    { street: true },
+  );
+  for (const [x, y, s] of [[W + 0.65, 1.2, 1.05], [W + 0.6, 5.1, 0.85], [-0.45, 7.9, 0.95]]) layer((g) => Art.tree(g, x, y, s), { both: true });
+
+  // six nurses; the third is the one who fits
+  const FITS = 2;
+  const ROW_Y = 7.45;
+  const nurseX = (i) => 0.35 + i * 1.32;
+  const glow = layer((g) => el('circle', { r: 0.46 }, onFloor(g, 0, 0, 0)), { cls: 'glow' });
+  const nurses = TEAM.map((look) => layer(someone(look)));
+  const told = TOLD.map(({ draw }) => layer(draw));
+
+  // every layer is as big as what is drawn in it and lies on whole pixels (that keeps lines sharp)
+  const PAD = 8;
+  const sized = unsized.map(([node, pictures]) => ({ node, pictures, box: pictures[0].firstChild.getBBox(), size: outdoors.has(node) ? FAR : NEAR }));
+  const fit = (unit) => {
+    for (const { node, pictures, box: b, size } of sized) {
+      const k = size * unit;
+      const x = Math.floor((b.x - PAD) * k);
+      const y = Math.floor((b.y - PAD) * k);
+      const w = Math.ceil((b.x + b.width + PAD) * k) - x;
+      const h = Math.ceil((b.y + b.height + PAD) * k) - y;
+      Object.assign(node.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, transformOrigin: `${-x}px ${-y}px` });
+      for (const svg of pictures) svg.setAttribute('viewBox', [x, y, w, h].map((v) => (v / k).toFixed(4)).join(' '));
+    }
+  };
 
   // ---- time ----------------------------------------------------------------------------------------------------------
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -112,154 +157,300 @@
   ];
   const skyAt = (m) => [0, 1, 2].map((c) => Math.round(keys(m, SKY.map(([t, rgb]) => [t, rgb[c]]))));
 
+  const bar = document.querySelector('.bar');
   const stage = story.querySelector('.stage');
+  const sky = story.querySelector('.backdrop');
   const clock = story.querySelector('.clock time');
   const day = story.querySelector('.clock span');
   const marker = story.querySelector('.night-line i');
   const tag = story.querySelector('.tag');
   const REASONS = { 0: 'Different skills', 1: 'Not enough rest', 3: 'Already booked', 4: 'Not available', 5: 'Can’t work at this hospital' };
+  const OPEN = '1 nurse needed';
+  const FOUND = 'This nurse fits';
+  const DONE = 'Booked';
   const DROPS = [0, 1, 3, 4, 5].map((i, n) => ({ i, at: 4.3 + n * 0.115 }));
 
-  /** Where in the story the page is: 2.5 = half way through the third step. */
-  function place() {
-    const r = story.getBoundingClientRect();
-    let s = clamp(-r.top / Math.max(1, r.height - innerHeight)) * TOTAL;
+  // sizes, read once and again when the window changes: asking for them in every frame would make the browser stop and lay out
+  let unit = 0; // screen pixels in one drawing unit
+  let left = 0; // the scene inside the stage
+  let topY = 0;
+  let stageW = 0;
+  let screen = 1;
+  let travel = 1;
+  const tagHalf = {}; // half as wide as each label
+  const measure = () => {
+    const a = stage.getBoundingClientRect();
+    const b = scene.getBoundingClientRect();
+    if (unit !== b.width / VIEW.w) fit((unit = b.width / VIEW.w));
+    left = b.left - a.left;
+    topY = b.top - a.top;
+    stageW = a.width;
+    screen = a.height;
+    travel = Math.max(1, story.offsetHeight - screen);
+    const tries = [OPEN, FOUND, DONE, ...Object.values(REASONS)].map((text) => {
+      const n = tag.cloneNode();
+      n.textContent = text;
+      return n;
+    });
+    stage.append(...tries);
+    for (const n of tries) tagHalf[n.textContent] = n.offsetWidth / 2 + 12;
+    for (const n of tries) n.remove();
+  };
+
+  // only what changed is written
+  const written = new WeakMap();
+  const set = (node, name, value) => {
+    let was = written.get(node);
+    if (!was) written.set(node, (was = {}));
+    if (was[name] === value) return;
+    was[name] = value;
+    node.style[name] = value;
+  };
+  const fade = (node, v) => set(node, 'opacity', v.toFixed(3));
+  const put3 = (node, x, y, z = 0, s = 1) => {
+    const [a, b] = iso(x, y, z);
+    const k = unit * NEAR;
+    if (outdoors.has(node)) s *= NEAR / FAR;
+    set(node, 'transform', `translate3d(${(a * k).toFixed(2)}px, ${(b * k).toFixed(2)}px, 0)${s === 1 ? '' : ` scale(${s})`}`);
+  };
+  const say = (node, text) => node.textContent !== text && (node.textContent = text);
+
+  /** Which step a distance (in screens) falls in: 2.5 = half way through the third step. */
+  const stepAt = (s) => {
     for (let i = 0; i < LENGTHS.length; i++) {
       if (s < LENGTHS[i]) return i + s / LENGTHS[i];
       s -= LENGTHS[i];
     }
     return LENGTHS.length - 0.001;
-  }
+  };
+  let scrolled = 0; // read once per frame, before anything is written
+  const target = () => clamp(scrolled / travel) * TOTAL;
 
   let shown = -1;
+  let drawn = -1; // the point of the story that is on the screen; -1 = draw everything
+  let minute = -1;
   let entered = still.matches ? 1 : 0;
-  let last = -1;
 
   function put(p) {
     const step = Math.floor(p);
     const t = p - step;
-    const copy = (step === 0 || t > 0.14) && (step === steps.length - 1 || t < 0.86) ? step : -1;
+    const copy = still.matches || ((step === 0 || t > 0.14) && (step === steps.length - 1 || t < 0.86)) ? step : -1;
     if (copy !== shown) {
-      steps.forEach((s, i) => s.classList.toggle('on', i === copy));
+      const passed = t >= 0.86 ? step : step - 1;
+      steps.forEach((s, i) => {
+        s.classList.toggle('on', i === copy);
+        s.classList.toggle('gone', i !== copy && i <= passed);
+      });
       shown = copy;
     }
     if (still.matches) p = step + (step === 1 ? 0.8 : 0.92); // no movement: each step shows how it ends
 
+    // each part is only worked out while it moves: between these two points of the story
+    const from = Math.min(p, drawn);
+    const to = Math.max(p, drawn);
+    const during = (a, b, fn) => (drawn < 0 || (to >= a && from <= b)) && fn();
     const m = minutesAt(p);
-    const hm = Math.floor(m) % 1440;
-    clock.textContent = `${String(Math.floor(hm / 60)).padStart(2, '0')}:${String(hm % 60).padStart(2, '0')}`;
-    day.textContent = m >= 1440 ? 'Wednesday' : 'Tuesday';
-    marker.style.transform = `translateX(${(clamp((m - START) / (END - START)) * 100).toFixed(2)}%)`;
-    stage.style.setProperty('--sky', `rgb(${skyAt(m)})`);
-    document.body.classList.toggle('night', m > 1205 && m < 1815 && story.getBoundingClientRect().bottom > 60);
+
+    during(0.3, 8.3, () => {
+      if (m === minute) return;
+      minute = m;
+      const hm = Math.floor(m) % 1440;
+      say(clock, `${String(Math.floor(hm / 60)).padStart(2, '0')}:${String(hm % 60).padStart(2, '0')}`);
+      say(day, m >= 1440 ? 'Wednesday' : 'Tuesday');
+      set(marker, 'transform', `translateX(${(clamp((m - START) / (END - START)) * 100).toFixed(2)}%)`);
+      set(sky, 'backgroundColor', `rgb(${skyAt(m)})`);
+      const dark = along(m, 1140, 1290) * (1 - along(m, 1750, 1850));
+      for (const n of nights) fade(n, dark);
+      for (const d of days) fade(d, dark >= 1 ? 0 : 1);
+    });
+    const night = m > 1205 && m < 1815 && scrolled < travel + screen - 60;
+    stage.classList.toggle('night', night);
+    bar.classList.toggle('night', night);
 
     // from the street into the ward: the camera comes closer, the floors above lift away, the front walls fade
     const open = along(p, 1.9, 2.32);
-    const s = 0.8 + open * 0.17;
-    const rise = (1 - ease(entered)) * 46;
-    root.setAttribute('transform', `translate(4 ${(182 + rise).toFixed(1)}) scale(${s.toFixed(4)}) translate(0 ${(-88 - open * 130).toFixed(1)})`);
-    root.style.opacity = ease(entered);
-    const lift = along(p, 1.88, 2.22);
-    move(upper, 0, 0, lift * 3.2);
-    upper.style.opacity = 1 - along(p, 1.98, 2.2);
-    upper.style.display = lift >= 1 ? 'none' : '';
-    const front1 = along(p, 2, 2.24);
-    shell.style.opacity = 1 - front1;
-    shell.style.display = front1 >= 1 ? 'none' : '';
-    const drive = clamp((p - 1.3) / 0.62) ** 2;
-    move(van, 4.75 + drive * 5.5, 7.15, 0);
-    van.style.opacity = 1 - along(p, 1.66, 1.9);
-    passers.style.opacity = 1 - along(p, 1.3, 1.6);
+    const s = FAR + open * (NEAR - FAR);
+    const camX = Math.round(left + (4 - VIEW.x) * unit) - left;
+    let camY = (182 + (1 - ease(entered)) * 46 - VIEW.y - s * (88 + open * 130)) * unit;
+    if (entered >= 1 && (open === 0 || open === 1)) camY = Math.round(topY + camY) - topY; // at rest: on whole pixels, so lines are sharp
+    set(camera, 'transform', `translate3d(${camX.toFixed(3)}px, ${camY.toFixed(3)}px, 0) scale(${s / NEAR})`);
+    set(camera, 'opacity', ease(entered).toFixed(3));
+    during(1.88, 2.24, () => {
+      put3(upper, 0, 0, along(p, 1.88, 2.22) * 3.2);
+      fade(upper, 1 - along(p, 1.98, 2.2));
+      put3(shell, 0, 0);
+      fade(shell, 1 - along(p, 2, 2.24));
+    });
+    during(1.3, 1.92, () => {
+      put3(van, 4.75 + clamp((p - 1.3) / 0.62) ** 2 * 5.5, 7.15);
+      fade(van, 1 - along(p, 1.66, 1.9));
+      put3(passers, 0, 0);
+      fade(passers, 1 - along(p, 1.3, 1.6));
+    });
 
     // the empty place on the ward
-    const here = along(p, 2.2, 2.42);
-    const arrived = p >= 6.44;
-    need.style.opacity = here * (1 - along(p, 6.3, 6.44));
-    need.classList.toggle('open', here > 0.5 && !arrived);
+    during(2.2, 6.44, () => {
+      const here = along(p, 2.2, 2.42) * (1 - along(p, 6.3, 6.44));
+      fade(need, here);
+      pulse.classList.toggle('open', here > 0.5);
+    });
 
     // Domin8r looks
-    const read = clamp((p - 3.14) / 0.62);
-    move(scan, read * 8, 0, 0);
-    scan.style.opacity = Math.min(1, Math.sin(read * Math.PI) * 3);
+    during(3.14, 3.76, () => {
+      const read = clamp((p - 3.14) / 0.62);
+      put3(scan, read * 8, 0);
+      fade(scan, Math.min(1, Math.sin(read * Math.PI) * 3));
+    });
 
     // each nurse considered; those who shouldn't go step back
     let label = null;
-    nurses.forEach((g, i) => {
-      const inn = along(p, 3.86 + i * 0.03, 4.08 + i * 0.03);
-      if (i === FITS) return;
-      const at = DROPS.find((d) => d.i === i).at;
-      const gone = along(p, at + 0.04, at + 0.14);
-      move(g, nurseX(i), ROW_Y + (1 - inn) * 0.7 + gone * 0.9, 0, TALL);
-      g.style.opacity = inn * (1 - gone);
-      if (p > at && p < at + 0.115) label = { text: REASONS[i], at: [nurseX(i), ROW_Y, 2.05], kind: 'no' };
+    during(3.86, 4.92, () => {
+      for (const { i, at } of DROPS) {
+        const inn = along(p, 3.86 + i * 0.03, 4.08 + i * 0.03);
+        const gone = along(p, at + 0.04, at + 0.14);
+        put3(nurses[i], nurseX(i), ROW_Y + (1 - inn) * 0.7 + gone * 0.9);
+        fade(nurses[i], inn * (1 - gone));
+        if (p > at && p < at + 0.115) label = { text: REASONS[i], at: [nurseX(i), ROW_Y, 2.05], kind: 'no' };
+      }
     });
 
     // the one who fits walks in
-    const inn = along(p, 3.92, 4.14);
-    const picked = along(p, 5.04, 5.2);
-    const go = along(p, 6.02, 6.46);
-    const x = nurseX(FITS) + (NEED.x - nurseX(FITS)) * go;
-    const y = ROW_Y + (1 - inn) * 0.7 + (NEED.y - ROW_Y) * go;
-    const stepUp = go > 0 && go < 1 ? Math.abs(Math.sin(go * Math.PI * 5)) * 0.05 : 0;
-    move(nurses[FITS], x, y, stepUp, TALL * (1 + picked * 0.07));
-    nurses[FITS].style.opacity = inn;
-    const [gx, gy] = iso(x, y, 0);
-    glow.setAttribute('transform', glow.getAttribute('transform').replace(/ [-\d.]+ [-\d.]+\)$/, ` ${gx.toFixed(1)} ${gy.toFixed(1)})`));
-    glow.style.opacity = picked;
-
-    // told
-    told.forEach(({ g, line, x: tx }, i) => {
-      const d = along(p, 7.12 + i * 0.12, 7.36 + i * 0.12);
-      const up = along(p, 7.28 + i * 0.12, 7.5 + i * 0.12);
-      line.style.strokeDashoffset = 1 - d;
-      line.style.opacity = d > 0 ? 1 : 0;
-      move(g, tx, 7.1, (up - 1) * 0.7);
-      g.style.opacity = up;
+    during(3.92, 6.46, () => {
+      const inn = along(p, 3.92, 4.14);
+      const picked = along(p, 5.04, 5.2);
+      const go = along(p, 6.02, 6.46);
+      const x = nurseX(FITS) + (NEED.x - nurseX(FITS)) * go;
+      const y = ROW_Y + (1 - inn) * 0.7 + (NEED.y - ROW_Y) * go;
+      const stepUp = go > 0 && go < 1 ? Math.abs(Math.sin(go * Math.PI * 5)) * 0.05 : 0;
+      put3(nurses[FITS], x, y, stepUp, 1 + picked * 0.07);
+      fade(nurses[FITS], inn);
+      put3(glow, x, y);
+      fade(glow, picked);
     });
 
-    if (p > 2.5 && p < 3.9) label = { text: '1 nurse needed', at: [NEED.x, NEED.y, 2.05], kind: 'open' };
-    if (p > 5.16 && p < 6) label = { text: 'This nurse fits', at: [nurseX(FITS), ROW_Y, 2.1], kind: 'yes' };
-    if (p > 6.52 && p < 7.02) label = { text: 'Booked', at: [NEED.x, NEED.y, 2.1], kind: 'yes' };
+    // told
+    during(7.12, 7.74, () => {
+      told.forEach((n, i) => {
+        const d = along(p, 7.12 + i * 0.12, 7.36 + i * 0.12);
+        const up = along(p, 7.28 + i * 0.12, 7.5 + i * 0.12);
+        set(lines[i], 'strokeDashoffset', (1 - d).toFixed(3));
+        set(lines[i], 'opacity', d > 0 ? '1' : '0');
+        put3(n, TOLD[i].x, 7.1, (up - 1) * 0.7);
+        fade(n, up);
+      });
+    });
+    drawn = p;
+
+    if (p > 2.5 && p < 3.9) label = { text: OPEN, at: [NEED.x, NEED.y, 2.05], kind: 'open' };
+    if (p > 5.16 && p < 6) label = { text: FOUND, at: [nurseX(FITS), ROW_Y, 2.1], kind: 'yes' };
+    if (p > 6.52 && p < 7.02) label = { text: DONE, at: [NEED.x, NEED.y, 2.1], kind: 'yes' };
     if (label) {
+      if (tag.textContent !== label.text) {
+        tag.textContent = label.text;
+        tag.className = `tag ${label.kind}`;
+      }
       const [a, b] = iso(...label.at);
-      const q = new DOMPoint(a, b).matrixTransform(root.getScreenCTM());
-      const r = stage.getBoundingClientRect();
-      if (tag.textContent !== label.text) tag.textContent = label.text;
-      tag.className = `tag on ${label.kind}`;
-      const half = tag.offsetWidth / 2 + 12;
-      tag.style.transform = `translate(${clamp(q.x - r.left, half, r.width - half).toFixed(1)}px, ${(q.y - r.top).toFixed(1)}px) translate(-50%, -100%)`;
-    } else tag.classList.remove('on');
+      const half = tagHalf[label.text];
+      const at = clamp(left + camX + a * s * unit, half, stageW - half);
+      set(tag, 'transform', `translate(${at.toFixed(1)}px, ${(topY + camY + b * s * unit).toFixed(1)}px) translate(-50%, -100%)`);
+    }
+    tag.classList.toggle('on', !!label);
   }
 
-  let asked = false;
-  const draw = () => {
-    asked = false;
-    document.body.classList.toggle('past', story.getBoundingClientRect().bottom < 60);
-    const p = place();
-    if (p === last && entered >= 1) return;
-    last = p;
-    put(p);
-  };
-  const ask = () => {
-    if (!asked) {
-      asked = true;
-      requestAnimationFrame(draw);
+  // ---- moving ----------------------------------------------------------------------------------------------------------
+  // The scene follows the scroll position like something with a little weight: it starts and stops gently.
+  const WEIGHT = 0.2; // seconds it takes to catch up
+  let at = 0; // where the scene is, in screens
+  let speed = 0;
+  let running = false;
+  let before = 0;
+  let began = 0;
+  let held = false; // a link is taking the page far away: the story waits instead of racing past
+  let movedAt = 0;
+
+  const outside = () => scrolled >= travel + screen;
+  const follow = (dt) => {
+    const to = target();
+    if (still.matches || outside()) {
+      at = to;
+      speed = 0;
+      return;
+    }
+    const w = 2 / WEIGHT;
+    const k = w * dt;
+    const e = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k);
+    const off = at - to;
+    const push = (speed + w * off) * dt;
+    speed = (speed - w * push) * e;
+    at = to + (off + push) * e;
+    if (Math.abs(at - to) < 0.0004 && Math.abs(speed) < 0.004) {
+      at = to;
+      speed = 0;
     }
   };
+  const frame = (now) => {
+    const dt = clamp((now - before) / 1000, 0.001, 0.05);
+    before = now;
+    if (scrolled !== scrollY) movedAt = now;
+    scrolled = scrollY;
+    bar.classList.toggle('past', scrolled > travel + screen - 60);
+    if (held && now - movedAt > 160) held = false;
+    if (entered < 1) {
+      began ||= now;
+      entered = clamp((now - began) / 900);
+    }
+    if (!held) follow(dt);
+    put(stepAt(at));
+    running = held || entered < 1 || at !== target();
+    if (running) requestAnimationFrame(frame);
+  };
+  const ask = () => {
+    if (running) return;
+    running = true;
+    before = performance.now();
+    requestAnimationFrame(frame);
+  };
   addEventListener('scroll', ask, { passive: true });
-  addEventListener('resize', () => ((last = -1), ask()));
-  still.addEventListener('change', () => ((last = -1), ask()));
+  const again = () => {
+    measure();
+    drawn = minute = -1;
+    ask();
+  };
+  addEventListener('resize', again);
+  still.addEventListener('change', again);
+  document.fonts?.ready.then(again);
 
-  if (!still.matches && scrollY < innerHeight) {
-    const from = performance.now();
-    const tick = (now) => {
-      entered = clamp((now - from) / 900);
-      put(place());
-      if (entered < 1) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  } else entered = 1;
-  put(place());
+  // a link to a place far away: hold the story where it is (or have it ready where the page will arrive)
+  document.addEventListener('click', (e) => {
+    const id = e.target.closest?.('a[href^="#"]')?.getAttribute('href').slice(1);
+    const goal = id && document.getElementById(id);
+    if (!goal || still.matches) return;
+    scrolled = scrollY;
+    const y = goal.getBoundingClientRect().top + scrolled;
+    const to = clamp(y / travel) * TOTAL;
+    if (Math.abs(to - at) < 2) return;
+    held = true;
+    speed = 0;
+    movedAt = performance.now() + 200; // the browser needs a moment to start
+    if (outside()) at = to;
+    else if (y < travel) {
+      stage.classList.add('cut');
+      setTimeout(() => {
+        at = to;
+        put(stepAt(at));
+        stage.classList.remove('cut');
+      }, 220);
+    }
+    ask();
+  });
+  for (const kind of ['wheel', 'touchstart', 'keydown']) addEventListener(kind, () => (held = false), { passive: true });
+
+  measure();
+  scrolled = scrollY;
+  at = target();
+  if (scrolled >= screen) entered = 1;
+  put(stepAt(at));
+  ask();
 })();
 
 // The pictures further down the page: <div data-art="…">
