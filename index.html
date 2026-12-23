@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Domin8r: shift booking for nursing agencies</title>
+<meta name="description" content="Domin8r watches your staffing portals day and night, finds the nurse who fits each shift, and books it the way you’ve told it to. It runs on your own PC.">
+<link rel="canonical" href="https://destroyerved.github.io/domin8r-site/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Domin8r: shift booking for nursing agencies">
+<meta property="og:description" content="It watches your staffing portals day and night, finds the nurse who fits, and books the shift.">
+<meta property="og:url" content="https://destroyerved.github.io/domin8r-site/">
+<meta property="og:image" content="https://destroyerved.github.io/domin8r-site/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e9eef7">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="story.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#control">Skip the story</a>
+
+<header class="bar">
+  <a class="brand" href="#top" aria-label="Domin8r, back to the top"><img src="favicon.svg" alt="" width="30" height="30">Domin8r</a>
+  <nav aria-label="Page">
+    <a href="#control">Control</a>
+    <a href="#rules">Rules</a>
+    <a href="#data">Your data</a>
+    <a href="#questions">Questions</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="story" aria-label="One shift, one night">
+    <div class="stage">
+      <svg class="scene" viewBox="-470 -190 960 740" aria-hidden="true" focusable="false"></svg>
+      <div class="tag" aria-hidden="true"></div>
+
+      <div class="steps">
+        <div class="step hero on">
+          <h1>Fill the shift while the office is asleep</h1>
+          <p>Domin8r watches your staffing portals day and night, finds the nurse who fits, and books the shift the way you’ve told it to.</p>
+          <p class="hint">Scroll to follow one shift through one night</p>
+        </div>
+        <div class="step">
+          <h2>The office closes. The rota doesn’t.</h2>
+          <p>Wards keep releasing shifts through the evening and the night. The agency that sees one first often fills it.</p>
+        </div>
+        <div class="step">
+          <h2>A ward needs a nurse for tonight</h2>
+          <p>The shift appears as one more line on a portal, where every agency can see it. Nobody is at your desk.</p>
+        </div>
+        <div class="step">
+          <h2>Domin8r is already reading the list</h2>
+          <p>It keeps each of your portals open and refreshed, reads every page of requests, and picks out the line that wasn’t there before.</p>
+        </div>
+        <div class="step">
+          <h2>Each nurse is checked against it</h2>
+          <p>Skill and band. Rest between shifts. Other bookings. Availability. The hospitals and wards they work at. Anyone who drops out does so for a reason you can read.</p>
+        </div>
+        <div class="step">
+          <h2>One nurse fits</h2>
+          <p>Right skill, right band, rested, available that night, and already working at that hospital.</p>
+        </div>
+        <div class="step">
+          <h2>The shift is booked on the portal</h2>
+          <p>Domin8r fills in the booking as you would, then looks at the portal again. It says “booked” only once the portal shows it.</p>
+        </div>
+        <div class="step">
+          <h2>Your team is told</h2>
+          <p>By email, Slack or Telegram: which ward, which nurse, when, and the request number.</p>
+        </div>
+        <div class="step">
+          <h2>You come in, and the ward is staffed</h2>
+          <p>Every step of the night is in the log, with its time.</p>
+        </div>
+      </div>
+
+      <div class="clock" aria-hidden="true">
+        <time>17:45</time><span>Tuesday</span>
+        <div class="night-line"><i></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="part control" id="control">
+    <div class="lead">
+      <h2>You decide how far it goes</h2>
+      <p>Choose one setting for every portal, or a different one for each. Change it any time, or pause everything with one switch.</p>
+    </div>
+    <div class="modes">
+      <fieldset>
+        <legend class="sr">When a shift fits a nurse</legend>
+        <label><input type="radio" name="mode" value="auto" checked><span><b>Book it by itself</b>For the portals and nurses you trust it with, up to a daily limit you set.</span></label>
+        <label><input type="radio" name="mode" value="ask"><span><b>Ask first</b>The booking is prepared. Someone presses OK, on a computer or a phone.</span></label>
+        <label><input type="radio" name="mode" value="notify"><span><b>Just notify</b>It tells you who fits. Your team does the booking.</span></label>
+      </fieldset>
+      <div class="ledger" aria-live="polite">
+        <p class="ledger-title">The same shift, with this setting</p>
+        <ol id="mode-auto">
+          <li><time>02:14</time>The shift appears on the portal</li>
+          <li><time>02:14</time>One nurse fits every rule</li>
+          <li><time>02:15</time>Booked, and seen as booked on the portal</li>
+          <li><time>02:15</time>Your team gets the message</li>
+          <li class="end"><time>08:00</time>Nothing left to do</li>
+        </ol>
+        <ol id="mode-ask" hidden>
+          <li><time>02:14</time>The shift appears on the portal</li>
+          <li><time>02:14</time>One nurse fits every rule. Your team is asked</li>
+          <li class="wait"><time>06:50</time>Someone presses OK on their phone</li>
+          <li><time>06:51</time>Booked, if the shift is still there</li>
+        </ol>
+        <ol id="mode-notify" hidden>
+          <li><time>02:14</time>The shift appears on the portal</li>
+          <li><time>02:14</time>Your team is told who fits</li>
+          <li class="wait"><time>08:00</time>Someone books it by hand, if the shift is still there</li>
+        </ol>
+        <p class="note">Times are an example.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="part rules" id="rules">
+    <div class="lead">
+      <h2>A wrong booking costs more than a missed one</h2>
+      <p>So Domin8r keeps to these whenever it suggests a nurse or books one.</p>
+    </div>
+    <dl>
+      <div><dt>Eleven hours’ rest</dt><dd>A nurse is never put on a shift that leaves less than eleven hours either side of another, at any trust.</dd></div>
+      <div><dt>No double booking</dt><dd>Bookings on all your portals count, including the ones your team made by hand.</dd></div>
+      <div><dt>Skill and band</dt><dd>A paediatric shift goes to a paediatric nurse. A Band 5 shift goes to a Band 5.</dd></div>
+      <div><dt>The ward’s own note</dt><dd>“Do not book” keeps a shift back. A block booking that names one of your nurses goes to that nurse only.</dd></div>
+      <div><dt>A person’s no is final</dt><dd>When someone cancels a booking or turns down a proposal, Domin8r doesn’t try that shift again by itself.</dd></div>
+      <div><dt>When it isn’t sure, it asks</dt><dd>If the portal doesn’t confirm a booking, it is marked for someone to check. It is never counted as booked.</dd></div>
+    </dl>
+  </section>
+
+  <section class="part compare" aria-labelledby="compare-title">
+    <h2 id="compare-title">What changes for your desk</h2>
+    <div class="table" role="region" aria-labelledby="compare-title" tabindex="0">
+      <table>
+        <thead><tr><td></td><th scope="col">By hand</th><th scope="col">With Domin8r</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Seeing a new shift</th><td data-l="By hand">When someone refreshes the right tab</td><td data-l="With Domin8r">As soon as it’s on the list, on every portal at once</td></tr>
+          <tr><th scope="row">Finding the nurse</th><td data-l="By hand">The rota, a spreadsheet and your memory</td><td data-l="With Domin8r">Every nurse checked, each with a reason</td></tr>
+          <tr><th scope="row">Nights and weekends</th><td data-l="By hand">Whoever is on call</td><td data-l="With Domin8r">The same as a weekday morning</td></tr>
+          <tr><th scope="row">Knowing what happened</th><td data-l="By hand">Ask around</td><td data-l="With Domin8r">One log: what, when, and who or what did it</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="data" id="data">
+    <div class="part">
+      <div class="lead">
+        <h2>Your nurses’ details stay on your PC</h2>
+        <p>Domin8r is a program you install, not a website you upload to. There is no Domin8r cloud, so there is no copy of your data in one.</p>
+      </div>
+      <ul>
+        <li><b>Saved portal logins are encrypted,</b> and the key is locked to the PC they were saved on. A copied folder can’t open them.</li>
+        <li><b>A backup every day,</b> and another before each update. Restoring one takes a click.</li>
+        <li><b>Everyone has their own account.</b> Roles decide who can see compliance, change availability or book.</li>
+        <li><b>Nothing happens off the record.</b> Bookings, edits, refusals and sign-ins are logged with who and when.</li>
+        <li><b>Phones connect over your private network,</b> not over an address anyone can find.</li>
+        <li><b>Updates go over the top.</b> Nurses, logins and bookings stay where they are.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="part questions" id="questions">
+    <h2>Questions agencies ask</h2>
+    <div>
+      <details><summary>What do we need to run it?</summary><p>One Windows PC that stays on, and your agency’s own logins for the portals you use. The rest of the team opens Domin8r in a browser on the office network. There is an Android app for phones.</p></details>
+      <details><summary>Does it replace our coordinators?</summary><p>No. It takes over the watching, the cross-checking and the typing. Your coordinators know the nurses and the wards; they set the rules, answer what it asks, and can book or cancel anything themselves.</p></details>
+      <details><summary>What if two agencies go for the same shift?</summary><p>The portal decides, and sometimes the other agency gets there first. Domin8r reads the portal’s answer, records the shift as taken, and frees the nurse for the next one.</p></details>
+      <details><summary>Can we try it without letting it book?</summary><p>Yes. Start with “Just notify” and compare what it finds with what your team finds. Move one portal to “Ask first” when you’re ready.</p></details>
+      <details><summary>What happens if the PC is off?</summary><p>Nothing is watched while it’s off. Domin8r can start with Windows and reopen the portals you had on, so a restart doesn’t need anyone at the desk.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="part">
+    <p class="brand"><img src="favicon.svg" alt="" width="30" height="30" loading="lazy">Domin8r</p>
+    <p>Domin8r is an independent product. It isn’t affiliated with, or endorsed by, the NHS or any staffing portal.</p>
+    <p>The night shown on this page is an example.</p>
+    <a href="#top">Back to the top</a>
+  </div>
+</footer>
+</body>
+</html>
