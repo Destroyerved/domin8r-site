@@ -306,6 +306,41 @@
       ['Right skills', 'Right band', 'Enough rest', 'Available', 'No other booking'].forEach((t, i) => chip(svg, 292, 58 + i * 74, 244, t));
       return svg;
     },
+    speed() {
+      const svg = make('0 0 560 300');
+      const g = group(svg, 'bold');
+      el('path', { d: 'M22 118H66M10 158H54M22 198H66', class: 'line' }, g);
+      rect(g, 158, 28, 34, 24, '#ffbf47', 5);
+      rect(g, 143, 14, 64, 18, '#ffbf47', 7);
+      const side = el('g', { transform: 'rotate(42 175 162)' }, g);
+      rect(side, 164, 38, 22, 24, '#ffbf47', 5);
+      el('circle', { cx: 175, cy: 162, r: 108, style: 'fill:#5b5fe0' }, g);
+      el('circle', { cx: 175, cy: 162, r: 86, style: 'fill:#ffffff' }, g);
+      path(g, 'M175 162V86A76 76 0 0 1 240.800 124Z', '#ffe2a6');
+      for (let i = 0; i < 12; i++) el('path', { d: 'M175 82V92', class: 'line', transform: `rotate(${i * 30} 175 162)` }, g);
+      el('path', { d: 'M175 162 230 130', class: 'hand' }, g);
+      el('circle', { cx: 175, cy: 162, r: 8, style: 'fill:#14203a' }, g);
+      ['New shift', 'Nurse found', 'Booked'].forEach((t, i) => chip(svg, 322, 53 + i * 72, 190, t));
+      return svg;
+    },
+    accuracy() {
+      const svg = make('0 0 560 300');
+      const away = (look, x) => stand(el('g', { opacity: 0.42 }, svg), look, x, 322, 1.08);
+      away(TEAM[1], 96);
+      away(TEAM[0], 464);
+      const g = group(svg, 'bold');
+      const handle = el('g', { transform: 'rotate(-45 280 140)' }, g);
+      rect(handle, 266, 252, 28, 96, '#ffbf47', 12);
+      el('circle', { cx: 280, cy: 140, r: 122, style: 'fill:#5b5fe0' }, g);
+      el('circle', { cx: 280, cy: 140, r: 104, style: 'fill:#ffffff' }, g);
+      const clip = el('clipPath', { id: 'lens' }, svg);
+      el('circle', { cx: 280, cy: 140, r: 102 }, clip);
+      stand(el('g', { 'clip-path': 'url(#lens)' }, svg), { ...TEAM[3], arms: 'rest' }, 280, 410, 1.5);
+      const ok = group(svg, 'bold');
+      el('circle', { cx: 368, cy: 58, r: 31, style: 'fill:#ffbf47' }, ok);
+      el('path', { d: 'M354 59l10 10 18-20', class: 'mark' }, ok);
+      return svg;
+    },
     desk() {
       const svg = make('0 0 560 470');
       // the window and the morning
