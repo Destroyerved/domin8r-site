@@ -514,6 +514,27 @@
       ['New shift', 'Nurse found', 'Booked'].forEach((t, i) => chip(svg, 322, 53 + i * 72, 190, t));
       return svg;
     },
+    // a staffing portal's list of shifts, drawn plainly: it isn't a copy of anyone's page
+    portal() {
+      const svg = make('0 0 560 430');
+      const g = group(svg, 'bold');
+      rect(g, 34, 40, 372, 340, '#ffffff', 14);
+      path(g, 'M34 92V54q0-14 14-14H392q14 0 14 14V92Z', '#5b5fe0');
+      for (const [x, c] of [[58, '#ffbf47'], [80, '#9ed3c8'], [102, '#ffffff']]) el('circle', { cx: x, cy: 66, r: 6.5, style: `fill:${c}` }, g);
+      const text = (x, y, t, style, end) => (el('text', { x, y, style, ...(end ? { 'text-anchor': 'end' } : {}) }, svg).textContent = t);
+      text(128, 73, 'Open shifts', 'font:600 20px var(--sans);fill:#fff');
+      [['Ward 3', 'Night', true], ['Ward 7', 'Early', true], ['A&E', 'Long day', false], ['Ward 5', 'Late', true]].forEach(([ward, shift, done], i) => {
+        const y = 92 + i * 72;
+        if (i) el('path', { d: `M34 ${y}H406`, style: 'stroke:#c3cede;stroke-width:1.5' }, svg);
+        text(58, y + 43, ward, 'font:600 20px var(--sans);fill:#14203a');
+        text(140, y + 43, shift, 'font:400 20px var(--sans);fill:#46536c');
+        const tag = group(svg, 'chip');
+        rect(tag, 256, y + 17, 126, 40, done ? '#cdeae2' : '#ffe2a6', 10);
+        el('text', { x: 319, y: y + 44, 'text-anchor': 'middle' }, tag).textContent = done ? 'Booked' : 'New';
+      });
+      stand(svg, { ...TEAM[1], arms: 'phone' }, 470, 418, 1.36);
+      return svg;
+    },
     accuracy() {
       const svg = make('0 0 560 300');
       const away = (look, x) => stand(el('g', { opacity: 0.42 }, svg), look, x, 322, 1.08);
@@ -579,6 +600,22 @@
   };
   for (const box of document.querySelectorAll('[data-art]')) box.append(DRAW[box.dataset.art]());
 })();
+
+// "Copy the address": some computers have no email program for the "Email us" button to open
+for (const b of document.querySelectorAll('[data-copy]')) {
+  if (!navigator.clipboard) break;
+  const label = b.textContent;
+  b.hidden = false;
+  b.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(b.dataset.copy);
+      b.textContent = 'Copied';
+    } catch {
+      b.textContent = 'Could not copy';
+    }
+    setTimeout(() => (b.textContent = label), 2000);
+  });
+}
 
 // "You're always in charge": the same shift under each setting
 (() => {
