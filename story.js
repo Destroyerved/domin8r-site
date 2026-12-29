@@ -522,7 +522,7 @@
       path(g, 'M34 92V54q0-14 14-14H392q14 0 14 14V92Z', '#5b5fe0');
       for (const [x, c] of [[58, '#ffbf47'], [80, '#9ed3c8'], [102, '#ffffff']]) el('circle', { cx: x, cy: 66, r: 6.5, style: `fill:${c}` }, g);
       const text = (x, y, t, style, end) => (el('text', { x, y, style, ...(end ? { 'text-anchor': 'end' } : {}) }, svg).textContent = t);
-      text(128, 73, 'Open shifts', 'font:600 20px var(--sans);fill:#fff');
+      text(128, 73, 'Shifts', 'font:600 20px var(--sans);fill:#fff');
       [['Ward 3', 'Night', true], ['Ward 7', 'Early', true], ['A&E', 'Long day', false], ['Ward 5', 'Late', true]].forEach(([ward, shift, done], i) => {
         const y = 92 + i * 72;
         if (i) el('path', { d: `M34 ${y}H406`, style: 'stroke:#c3cede;stroke-width:1.5' }, svg);
